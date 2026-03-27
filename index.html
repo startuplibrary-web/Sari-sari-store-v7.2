@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sari-Sari Pro v7.2</title>
+    <style>
+        :root { 
+            --primary: #059669; 
+            --bg: #f8fafc; 
+            --surface: #ffffff;
+            --accent: #2563eb; 
+            --danger: #dc2626; 
+            --warning: #f59e0b;
+            --text-main: #1e293b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; color: var(--text-main); }
+
+        /* Header & Stats */
+        .header { background: var(--surface); padding: 15px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .stats-row { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+        .stat-card { flex: 1; min-width: 100px; padding: 10px; border-radius: 12px; color: white; font-size: 0.75rem; }
+
+        /* UI Elements */
+        .controls-container { padding: 15px 15px 5px 15px; display: flex; flex-direction: column; gap: 10px; }
+        .search-row { display: flex; gap: 8px; }
+        .search-bar { width: 100%; padding: 12px 15px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 1rem; outline: none; }
+        .search-bar:focus { border-color: var(--accent); }
+        
+        .action-row { display: flex; gap: 8px; }
+        .btn-action { flex: 1; padding: 10px; border: none; border-radius: 10px; font-weight: bold; font-size: 0.8rem; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 15px; }
+        .card { background: var(--surface); padding: 12px; border-radius: 16px; border: 1px solid #e2e8f0; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+        .card:active { transform: scale(0.98); background: #f1f5f9; }
+        .price { font-weight: bold; color: var(--primary); font-size: 1.1rem; }
+        .stock-tag { font-size: 0.65rem; padding: 2px 8px; border-radius: 20px; background: #f1f5f9; width: fit-content; }
+
+        /* Modals & Full Pages */
+        .page-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 2000; overflow-y: auto; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 3000; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 20px; width: 90%; max-width: 400px; }
+
+        .back-nav { padding: 15px; background: white; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; }
+        .btn-back { background: #f1f5f9; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; }
+
+        /* Bottom Sheet */
+        .bottom-sheet { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-radius: 20px 20px 0 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.1); z-index: 1000; transform: translateY(calc(100% - 70px)); transition: transform 0.3s ease; }
+        .bottom-sheet.open { transform: translateY(0); }
+        .sheet-header { height: 70px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; cursor: pointer; }
+
+        .btn { padding: 12px; border-radius: 12px; border: none; font-weight: bold; width: 100%; cursor: pointer; margin-top: 10px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .btn-withdraw { background: var(--danger); color: white; }
+        .fab { position: fixed; right: 20px; bottom: 90px; width: 56px; height: 56px; border-radius: 16px; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 90; cursor: pointer; }
+        
+        .history-item { background: white; margin: 10px; padding: 15px; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Payment Section Styling */
+        .payment-box { margin-top: 15px; padding: 15px; background: #f8fafc; border-radius: 15px; border: 1px solid #e2e8f0; }
+        .payment-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div style="font-weight: 900; font-size: 1.2rem; color: var(--primary)">SARI-SARI PRO v7.2</div>
+        <div class="stats-row">
+            <div class="stat-card" style="background: var(--accent);"> <small>SALES</small><br><b id="total-sales">₱0.00</b> </div>
+            <div class="stat-card" style="background: var(--primary);"> <small>PROFIT</small><br><b id="total-profit">₱0.00</b> </div>
+            <div class="stat-card" style="background: #64748b;"> <small>PETTY CASH</small><br><b id="petty-cash">₱0.00</b> </div>
+        </div>
+    </div>
+
+    <div class="controls-container">
+        <div class="search-row">
+            <input type="text" class="search-bar" id="search" placeholder="Search products..." onkeyup="renderInventory()">
+        </div>
+        <div class="action-row">
+            <button class="btn-action" style="background: #64748b;" onclick="toggleHistory(true)">📜 DATA</button>
+            <button class="btn-action" style="background: var(--warning);" onclick="togglePettyModal(true)">💰 +PT CASH</button>
+        </div>
+    </div>
+
+    <div class="grid" id="inventory-grid"></div>
+
+    <div class="fab" onclick="toggleModal(true)">+</div>
+
+    <div class="modal" id="add-modal">
+        <div class="modal-content">
+            <h3>New Product</h3>
+            <input type="text" id="p-name" class="search-bar" style="margin-bottom:10px" placeholder="Item Name">
+            <div style="display:flex; gap:10px; margin-bottom:10px">
+                <input type="number" id="p-cost" class="search-bar" placeholder="Cost">
+                <input type="number" id="p-price" class="search-bar" placeholder="Price">
+            </div>
+            <input type="number" id="p-stock" class="search-bar" style="margin-bottom:15px" placeholder="Stock">
+            <button class="btn btn-primary" onclick="addItem()">Save</button>
+            <button class="btn" style="background:#e2e8f0" onclick="toggleModal(false)">← Back</button>
+        </div>
+    </div>
+
+    <div class="modal" id="petty-modal">
+        <div class="modal-content">
+            <h3>Add Petty Cash</h3>
+            <p style="font-size: 0.8rem; color: gray;">This is money used for giving change (sukli).</p>
+            <input type="number" id="petty-amount" class="search-bar" style="margin-bottom:15px" placeholder="Amount (₱)">
+            <button class="btn" style="background:var(--warning); color:white" onclick="addPettyCash()">Add to Change Fund</button>
+            <button class="btn" style="background:#e2e8f0" onclick="togglePettyModal(false)">← Back</button>
+        </div>
+    </div>
+
+    <div id="history-page" class="page-overlay">
+        <div class="back-nav">
+            <button class="btn-back" onclick="toggleHistory(false)">← Back</button>
+            <b style="font-size: 1.1rem;">Transaction History</b>
+        </div>
+        <div id="history-list"></div>
+    </div>
+
+    <div class="bottom-sheet" id="cart-sheet">
+        <div class="sheet-header" onclick="toggleCart()">
+            <div><span id="cart-count" style="background:var(--accent); color:white; padding:2px 8px; border-radius:10px">0</span> <b>Order</b></div>
+            <div id="cart-total-header" style="font-weight:bold; color:var(--accent)">₱0.00</div>
+        </div>
+        <div style="padding: 20px; max-height: 80vh; overflow-y: auto;">
+            <div id="cart-list"></div>
+            
+            <div class="payment-box">
+                <div class="payment-row">
+                    <span style="font-size:0.8rem; color:gray; font-weight:bold">CASH RECEIVED</span>
+                    <span style="font-size:0.8rem; color:gray; font-weight:bold">CHANGE</span>
+                </div>
+                <div style="display:flex; gap:15px; align-items: center;">
+                    <input type="number" id="cash-input" class="search-bar" placeholder="0.00" onkeyup="calculateChange()" style="flex:1">
+                    <div id="change-display" style="flex:1; text-align:right; font-size:1.4rem; font-weight:bold; color:var(--danger)">₱0.00</div>
+                </div>
+                <button class="btn btn-primary" id="pay-btn" onclick="processPayment()" disabled>Finalize Sale</button>
+            </div>
+            
+            <div style="background:#fff1f2; padding:15px; border-radius:15px; margin-top:20px; border:1px dashed var(--danger)">
+                <h4 style="margin:0 0 10px 0; color:var(--danger)">Withdraw from Sales</h4>
+                <input type="number" id="withdraw-amount" class="search-bar" placeholder="Amount" style="margin-bottom:10px">
+                <input type="text" id="withdraw-note" class="search-bar" placeholder="Reason (e.g. Personal)" style="margin-bottom:10px">
+                <button class="btn btn-withdraw" onclick="withdrawFromSales()">Withdraw</button>
+            </div>
+
+            <button class="btn" style="background:#f1f5f9; margin-top:15px" onclick="toggleCart()">← Close Order</button>
+        </div>
+    </div>
+
+    <script>
+        let inventory = JSON.parse(localStorage.getItem('v7_inv')) || [];
+        let totalSales = parseFloat(localStorage.getItem('v7_sales')) || 0;
+        let totalProfit = parseFloat(localStorage.getItem('v7_profit')) || 0;
+        let pettyCash = parseFloat(localStorage.getItem('v7_cash')) || 0;
+        let logs = JSON.parse(localStorage.getItem('v7_logs')) || [];
+        let cart = {};
+        let currentOrderTotal = 0;
+
+        function toggleModal(show) { document.getElementById('add-modal').style.display = show ? 'flex' : 'none'; }
+        function togglePettyModal(show) { document.getElementById('petty-modal').style.display = show ? 'flex' : 'none'; }
+        function toggleCart() { document.getElementById('cart-sheet').classList.toggle('open'); }
+        function toggleHistory(show) { 
+            document.getElementById('history-page').style.display = show ? 'block' : 'none';
+            if(show) renderHistory();
+        }
+
+        function addItem() {
+            const name = document.getElementById('p-name').value.trim();
+            const cost = parseFloat(document.getElementById('p-cost').value);
+            const price = parseFloat(document.getElementById('p-price').value);
+            const stock = parseInt(document.getElementById('p-stock').value);
+            if(!name || isNaN(cost) || isNaN(price)) return alert("Fill all fields");
+            inventory.push({ id: "id_"+Date.now(), name, cost, price, stock });
+            saveAndRefresh();
+            toggleModal(false);
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-cost').value = '';
+            document.getElementById('p-price').value = '';
+            document.getElementById('p-stock').value = '';
+        }
+
+        function addPettyCash() {
+            const amt = parseFloat(document.getElementById('petty-amount').value);
+            if (isNaN(amt) || amt <= 0) return alert("Enter valid amount");
+            pettyCash += amt;
+            logs.push({ type: 'PT CASH', date: new Date().toLocaleString(), amount: amt, reason: "Added Change Fund" });
+            saveAndRefresh();
+            document.getElementById('petty-amount').value = '';
+            togglePettyModal(false);
+        }
+
+        function renderInventory() {
+            const grid = document.getElementById('inventory-grid');
+            const search = document.getElementById('search').value.toLowerCase();
+            grid.innerHTML = '';
+            inventory.filter(p => p.name.toLowerCase().includes(search)).forEach(p => {
+                grid.innerHTML += `
+                    <div class="card" onclick="${p.stock > 0 ? `addToCart('${p.id}')` : 'alert(\'Out of stock!\')'}">
+                        <div><span class="stock-tag" style="${p.stock <= 5 ? 'color:red; font-weight:bold' : ''}">${p.stock <= 0 ? 'OUT OF STOCK' : p.stock + ' left'}</span><h4 style="margin:5px 0">${p.name}</h4></div>
+                        <div class="price">₱${p.price.toFixed(2)}</div>
+                    </div>`;
+            });
+        }
+
+        function addToCart(id) {
+            const item = inventory.find(p => p.id === id);
+            const currentInCart = cart[id] || 0;
+            if (currentInCart < item.stock) {
+                cart[id] = currentInCart + 1;
+                renderCart();
+            } else {
+                alert("Cannot add more than available stock!");
+            }
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cart-list');
+            list.innerHTML = '';
+            let total = 0, count = 0;
+            for (let id in cart) {
+                const item = inventory.find(p => p.id === id);
+                const sub = item.price * cart[id];
+                total += sub; count += cart[id];
+                list.innerHTML += `<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eee">
+                    <span>${item.name} (x${cart[id]})</span>
+                    <div>
+                        <b style="margin-right:10px">₱${sub.toFixed(2)}</b>
+                        <button onclick="removeFromCart('${id}')" style="border:none; background:#fee2e2; color:red; border-radius:5px; padding:2px 8px">×</button>
+                    </div>
+                </div>`;
+            }
+            currentOrderTotal = total;
+            document.getElementById('cart-total-header').innerText = "₱" + total.toFixed(2);
+            document.getElementById('cart-count').innerText = count;
+            calculateChange();
+        }
+
+        function removeFromCart(id) {
+            delete cart[id];
+            renderCart();
+        }
+
+        function calculateChange() {
+            const cashInput = document.getElementById('cash-input');
+            const cash = parseFloat(cashInput.value) || 0;
+            const change = cash - currentOrderTotal;
+            const display = document.getElementById('change-display');
+            const payBtn = document.getElementById('pay-btn');
+
+            if (currentOrderTotal === 0) {
+                display.innerText = "₱0.00";
+                display.style.color = "var(--danger)";
+                payBtn.disabled = true;
+                return;
+            }
+
+            display.innerText = "₱" + (change >= 0 ? change.toFixed(2) : "0.00");
+            display.style.color = change >= 0 ? "var(--primary)" : "var(--danger)";
+            payBtn.disabled = !(change >= 0 && cash > 0);
+        }
+
+        function processPayment() {
+            const cash = parseFloat(document.getElementById('cash-input').value);
+            const change = cash - currentOrderTotal;
+            let orderProfit = 0;
+
+            for (let id in cart) {
+                const p = inventory.find(i => i.id === id);
+                p.stock -= cart[id];
+                orderProfit += (p.price - p.cost) * cart[id];
+            }
+
+            totalSales += currentOrderTotal;
+            totalProfit += orderProfit;
+
+            alert(`TRANSACTION COMPLETE\nTotal: ₱${currentOrderTotal.toFixed(2)}\nCash: ₱${cash.toFixed(2)}\nChange: ₱${change.toFixed(2)}`);
+
+            cart = {};
+            document.getElementById('cash-input').value = '';
+            saveAndRefresh();
+            toggleCart();
+        }
+
+        function withdrawFromSales() {
+            const amt = parseFloat(document.getElementById('withdraw-amount').value);
+            const note = document.getElementById('withdraw-note').value.trim() || "Withdrawal";
+            if (isNaN(amt) || amt > totalSales) return alert("Insufficient Sales");
+            if(confirm(`Withdraw ₱${amt}?`)) {
+                totalSales -= amt;
+                logs.push({ type: 'WITHDRAW', date: new Date().toLocaleString(), amount: amt, reason: note });
+                saveAndRefresh();
+                document.getElementById('withdraw-amount').value = '';
+                document.getElementById('withdraw-note').value = '';
+                alert("Withdrawal recorded");
+            }
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = logs.length ? '' : '<p style="text-align:center; color:gray; margin-top:50px">No logs found.</p>';
+            logs.slice().reverse().forEach(l => {
+                const isWithdraw = l.type === 'WITHDRAW';
+                list.innerHTML += `
+                    <div class="history-item">
+                        <div>
+                            <b style="color:${isWithdraw ? 'var(--danger)' : 'var(--warning)'}">${isWithdraw ? '-' : '+'} ₱${l.amount.toFixed(2)}</b><br>
+                            <small style="color:gray">${l.date}</small>
+                        </div>
+                        <div style="text-align:right">
+                            <span style="font-size:0.8rem; background:#f1f5f9; padding:2px 6px; border-radius:5px">${l.type}</span><br>
+                            <span style="font-weight:500">${l.reason}</span>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function saveAndRefresh() {
+            localStorage.setItem('v7_inv', JSON.stringify(inventory));
+            localStorage.setItem('v7_sales', totalSales);
+            localStorage.setItem('v7_profit', totalProfit);
+            localStorage.setItem('v7_cash', pettyCash);
+            localStorage.setItem('v7_logs', JSON.stringify(logs));
+            document.getElementById('total-sales').innerText = "₱" + totalSales.toFixed(2);
+            document.getElementById('total-profit').innerText = "₱" + totalProfit.toFixed(2);
+            document.getElementById('petty-cash').innerText = "₱" + pettyCash.toFixed(2);
+            renderInventory();
+            renderCart();
+        }
+
+        saveAndRefresh();
+    </script>
+</body>
+</html>
